@@ -1,9 +1,16 @@
-# discretizando-el-tiempo-continuo
+# Tarea 3: Colisiones (Lenguaje de programación, tarea del kako)
 
-Para poder levantar el proyecto usted debe ejecutar:
-
+# Para levantar el proyecto:
 docker compose up -d --build
 
-Luego verifique la url: localhost:8000
+# Porsiacaso:
 
-Si hay un error de conexion con la base de datos, cambiar 'db' por localhost o docker.internal.host o llame al profesor
+python manage.py migrate
+
+# Para poblar con personajes:
+
+python poblar_personajes.py
+
+# Y se va a la url:
+
+http://localhost:8000/api/seleccion-personaje
