@@ -1,0 +1,138 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+<div class="personajes-container" style="max-width: 900px; margin: 0 auto; padding: 20px;">
+    <h2 style="color: #4f46e5; text-align: center; margin-bottom: 30px;">Seleccionar Personaje</h2>
+
+    {% if personajes %}
+    <div class="personaje-carousel" style="display: flex; align-items: center; justify-content: center; gap: 40px;">
+        <button id="btn-prev" class="carousel-arrow" style="
+            background: #4f46e5; color: white; border: none;
+            width: 60px; height: 60px; border-radius: 50%;
+            font-size: 24px; cursor: pointer; display: flex;
+            align-items: center; justify-content: center;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4);
+            transition: transform 0.15s, box-shadow 0.15s;
+        " aria-label="Personaje anterior">‹</button>
+
+        <div class="personaje-card seleccionado-card" style="
+            width: 320px; text-align: center;
+            border: 3px solid #4f46e5; border-radius: 16px;
+            padding: 20px; background: white;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        ">
+            <img id="carousel-img" class="personaje-img" src="{{ personaje_seleccionado.imagen_url|default:personajes.0.imagen_url }}" alt="{{ personaje_seleccionado.nombre|default:personajes.0.nombre }}" style="width: 180px; height: 180px; object-fit: contain; border-radius: 12px;">
+            <h3 id="carousel-name" class="personaje-nombre" style="margin-top: 16px; color: #1f2937; font-size: 22px;">{{ personaje_seleccionado.nombre|default:personajes.0.nombre }}</h3>
+        </div>
+
+        <button id="btn-next" class="carousel-arrow" style="
+            background: #4f46e5; color: white; border: none;
+            width: 60px; height: 60px; border-radius: 50%;
+            font-size: 24px; cursor: pointer; display: flex;
+            align-items: center; justify-content: center;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4);
+            transition: transform 0.15s, box-shadow 0.15s;
+        " aria-label="Siguiente personaje">›</button>
+    </div>
+
+    <div id="carousel-dots" style="display: flex; justify-content: center; gap: 8px; margin-top: 20px;">
+        {% for p in personajes %}
+        <button class="carousel-dot" data-index="{{ forloop.counter0 }}" style="
+            width: 12px; height: 12px; border-radius: 50%;
+            border: none; cursor: pointer;
+            background: {% if personaje_seleccionado and personaje_seleccionado.id == p.id %}#4f46e5{% else %}#d1d5db{% endif %};
+            transition: background 0.2s, transform 0.15s;
+        " aria-label="Seleccionar {{ p.nombre }}"></button>
+        {% endfor %}
+    </div>
+
+    <div style="text-align: center; margin-top: 30px;">
+        <a href="{% url 'tablero' %}" style="
+            display: inline-block; padding: 14px 32px;
+            background: #4f46e5; color: #ffffff;
+            border-radius: 10px; font-weight: 600;
+            text-decoration: none; font-size: 16px;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+            transition: transform 0.15s, box-shadow 0.15s;
+        ">Ir al tablero</a>
+    </div>
+    {% else %}
+    <p style="text-align: center; color: #6b7280;">No hay personajes disponibles.</p>
+    {% endif %}
+</div>
+
+<script>
+    const personajes = [
+        {% for p in personajes %}
+        { id: {{ p.id }}, nombre: "{{ p.nombre }}", imagen_url: "{{ p.imagen_url }}" }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ];
+
+    let currentIndex = personajes.findIndex(p => p.id === "{{ personaje_seleccionado.id|default:personajes.0.id }}");
+    if (currentIndex === -1) currentIndex = 0;
+
+    const imgEl = document.getElementById('carousel-img');
+    const nameEl = document.getElementById('carousel-name');
+    const dotsContainer = document.getElementById('carousel-dots');
+    const btnPrev = document.getElementById('btn-prev');
+    const btnNext = document.getElementById('btn-next');
+
+    function updateCarousel() {
+        const p = personajes[currentIndex];
+        imgEl.src = p.imagen_url;
+        imgEl.alt = p.nombre;
+        nameEl.textContent = p.nombre;
+
+        document.querySelectorAll('.carousel-dot').forEach((dot, i) => {
+            dot.style.background = i === currentIndex ? '#4f46e5' : '#d1d5db';
+            dot.style.transform = i === currentIndex ? 'scale(1.2)' : 'scale(1)';
+        });
+    }
+
+    async function seleccionarPersonaje(id) {
+        const res = await fetch(`{% url 'seleccionar_personaje' 0 %}`.replace('/0/', '/' + id + '/'), {
+            method: 'POST',
+            headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+        });
+        if (res.ok) {
+            location.reload();
+        }
+    }
+
+    function move(dir) {
+        currentIndex = (currentIndex + dir + personajes.length) % personajes.length;
+        updateCarousel();
+        seleccionarPersonaje(personajes[currentIndex].id);
+    }
+
+    btnPrev.addEventListener('click', () => move(-1));
+    btnNext.addEventListener('click', () => move(1));
+
+    dotsContainer.addEventListener('click', (e) => {
+        if (e.target.classList.contains('carousel-dot')) {
+            currentIndex = parseInt(e.target.dataset.index, 10);
+            updateCarousel();
+            seleccionarPersonaje(personajes[currentIndex].id);
+        }
+    });
+
+    document.querySelectorAll('.carousel-arrow').forEach(btn => {
+        btn.addEventListener('mouseenter', () => {
+            btn.style.transform = 'scale(1.1)';
+            btn.style.boxShadow = '0 6px 16px rgba(79, 70, 229, 0.5)';
+        });
+        btn.addEventListener('mouseleave', () => {
+            btn.style.transform = 'scale(1)';
+            btn.style.boxShadow = '0 4px 12px rgba(79, 70, 229, 0.4)';
+        });
+        btn.addEventListener('mousedown', () => btn.style.transform = 'scale(0.95)');
+        btn.addEventListener('mouseup', () => btn.style.transform = 'scale(1.1)');
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') move(-1);
+        if (e.key === 'ArrowRight') move(1);
+    });
+
+    updateCarousel();
+</script>
